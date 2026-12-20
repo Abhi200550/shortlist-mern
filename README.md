@@ -52,6 +52,12 @@ The browser test enters fictional applications, reloads, saves preview.png, comb
 
 This is a local single-user app without accounts. Keep it on localhost. It loads all records at once, which suits a personal shortlist. There is no undo after deletion. Changes made in another tab require a refresh.
 
-## Development tools
+## Code0 development log
 
-Codex assisted with implementation, testing and documentation. The Code0 activity log is pending authenticated use of the extension.
+Code0 (CodeZero 2.3.5 in VS Code) was used during regression testing after the initial build. Codex assisted with implementation, testing and documentation. Code0 Git Tree could not detect the checkout, although Git confirmed the main branch. Code0 chat was tried with both the project files and short excerpts. One provider failed to start and the other did not return a review within two minutes. The checks below were performed independently. No generated suggestions from Code0 were used.
+
+| Activity in Code0 | Independent verification | Result |
+| --- | --- | --- |
+| Asked Chat to trace the stage update from React to MongoDB and review repeated saves. | Checked the PATCH handler in api.mjs and added a second identical Offer request to api.test.mjs. Repeated the request after deletion. | Both saves returned 204 with a single record. After deletion the same request returned 404. This checks why matchedCount matters even when no value changes. |
+| Tried to locate the journal fix in Git Tree and asked Chat to compare the app database with the test database. | Located commit 0d267fa using Git. Ran the server twice against the same isolated data directory, stopping the first process immediately after a successful write and read. | The record survived the restart. The API suite uses its own temporary database so it does not modify the local shortlist. |
+| Asked Chat to review how stage filtering interacts with case and spaces in a search. | Extended the Chrome test. With Interview selected, searching for Pine Studio (Offer) produced no matches. Searching for “   dEvElOpEr  ” returned Orbit Labs. | The combined filter passed. The test identifies the result by its labelled stage selector because the company and role share a container. |
