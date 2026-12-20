@@ -9,7 +9,7 @@ before(async () => {
   db = await MongoMemoryServer.create()
   client = await MongoClient.connect(db.getUri())
   server = createApp(client.db('test').collection('jobs')).listen(0, '127.0.0.1')
-  await new Promise(resolve => server.once('listening', resolve))
+  await new Promise((resolve) => server.once('listening', resolve))
   url = 'http://127.0.0.1:' + server.address().port
 })
 after(async () => {
@@ -20,7 +20,9 @@ after(async () => {
 
 function call(method, path = '', body) {
   return fetch(url + '/api/jobs' + path, {
-    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
   })
 }
 
@@ -51,7 +53,22 @@ test('create, change stage, read back and delete', async () => {
   assert.deepEqual(await (await call('GET')).json(), [])
 })
 
-test('Chrome workflow on desktop and mobile', { skip: !process.env.UI_TEST }, async t => {
+test('two roles at one company can move through different stages', async () => {
+  const company = 'Orbit Labs'
+  const first = await call('POST', '', { company, role: 'Developer' })
+  const second = await call('POST', '', { company, role: 'Tester' })
+  const developer = await first.json()
+  const tester = await second.json()
+  const change = await call('PATCH', '/' + developer._id, { stage: 'Interview' })
+  assert.equal(change.status, 204)
+  const jobs = await (await call('GET')).json()
+  assert.equal(jobs.find((job) => job._id === developer._id).stage, 'Interview')
+  assert.equal(jobs.find((job) => job._id === tester._id).stage, 'Applied')
+  await call('DELETE', '/' + developer._id)
+  await call('DELETE', '/' + tester._id)
+})
+
+test('Chrome workflow on desktop and mobile', { skip: !process.env.UI_TEST }, async (t) => {
   const { chromium } = await import('playwright-core')
   const browser = await chromium.launch({ channel: 'chrome' })
   t.after(() => browser.close())
@@ -62,27 +79,27 @@ test('Chrome workflow on desktop and mobile', { skip: !process.env.UI_TEST }, as
     ['Cedar Works', 'QA Intern', 'Rejected'],
     ['Pine Studio', 'Frontend Intern', 'Offer'],
     ['Orbit Labs', 'Software Developer', 'Interview'],
-    ['River Tech', 'Backend Intern', 'Applied']
+    ['River Tech', 'Backend Intern', 'Applied'],
   ]) {
-    await page.getByLabel('Company', {exact:true}).fill(company)
-    await page.getByLabel('Role', {exact:true}).fill(role)
+    await page.getByLabel('Company', { exact: true }).fill(company)
+    await page.getByLabel('Role', { exact: true }).fill(role)
     await page.getByText('+ Add application').click()
-    await page.getByLabel('Stage for ' + company).selectOption(stage)
+    await page.getByLabel('Stage for ' + role + ' at ' + company).selectOption(stage)
     await page.waitForSelector('form button:enabled')
   }
   await page.reload()
   await page.getByText('Interview · 1').waitFor()
-  await page.screenshot({path:'preview.png', fullPage:true})
+  await page.screenshot({ path: 'preview.png', fullPage: true })
   await page.getByText('Interview · 1').click()
   assert.equal(await page.locator('article').count(), 1)
   await page.getByRole('searchbox').fill('Pine Studio')
-  await page.getByText('No matches.', {exact:false}).waitFor()
+  await page.getByText('No matches.', { exact: false }).waitFor()
   await page.getByRole('searchbox').fill('   dEvElOpEr  ')
-  await page.getByLabel('Stage for Orbit Labs').waitFor()
+  await page.getByLabel('Stage for Software Developer at Orbit Labs').waitFor()
   assert.equal(await page.locator('article').count(), 1)
-  await page.setViewportSize({width:375, height:800})
+  await page.setViewportSize({ width: 375, height: 800 })
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  page.once('dialog', dialog => dialog.accept())
+  page.once('dialog', (dialog) => dialog.accept())
   await page.getByText('Delete').click()
   await page.getByText('Interview · 0').waitFor()
 })

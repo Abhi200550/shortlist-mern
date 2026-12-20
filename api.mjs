@@ -1,7 +1,7 @@
 import express from 'express'
 import { ObjectId } from 'mongodb'
 
-const stages = ['Applied', 'Interview', 'Offer', 'Rejected']
+import { stages } from './stages.mjs'
 
 export function createApp(jobs) {
   const app = express()
@@ -13,13 +13,15 @@ export function createApp(jobs) {
   })
 
   app.post('/api/jobs', async (req, res) => {
-    const clean = value => typeof value === 'string' ? value.trim() : ''
+    const clean = (value) => (typeof value === 'string' ? value.trim() : '')
     const company = clean(req.body?.company)
     const role = clean(req.body?.role)
     if (!company || !role || company.length > 80 || role.length > 80) {
-      return res.status(400).json({ error: 'Enter a company and role, up to 80 characters each.' })
+      return res
+        .status(400)
+        .json({ error: 'Enter a company and role, up to 80 characters each.' })
     }
-    const job = { company, role, stage: 'Applied', createdAt: new Date() }
+    const job = { company, role, stage: stages[0], createdAt: new Date() }
     await jobs.insertOne(job)
     res.status(201).json(job)
   })

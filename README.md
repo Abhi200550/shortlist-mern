@@ -1,44 +1,37 @@
 # Shortlist
 
-A placement tracker for students applying to several companies at once. I wanted a single view where I could answer two questions quickly. Which applications have reached the interview stage? Did I already apply for this role?
+Shortlist is a small MERN app for tracking placement applications. Say you applied for both a developer internship and a testing internship at the same company. If you get an interview for one, you can update that role and leave the other one at Applied.
 
-![Shortlist with fictional applications](preview.png)
+![Shortlist showing four sample applications](preview.png)
 
-## How it works
+## Run it
 
-Add a company and a role. Each application starts at **Applied**. Change the stage to Interview, Offer or Rejected as updates arrive. The stage buttons count all applications, while the search box narrows the current view by company or role. Deleting a record requires confirmation.
-
-## Run locally
-
-Use Node.js 24 and npm. From the project folder run:
+Use Node.js 24 and npm. In the project folder, run
 
 ~~~sh
 npm ci
 npm start
 ~~~
 
-Open http://127.0.0.1:3000. The first installation or startup can take a few minutes because mongodb-memory-server downloads a MongoDB binary. It starts a real local MongoDB process. WiredTiger keeps records in the ignored .data folder. Stop with Ctrl+C. Alternatively, set MONGODB_URI in your shell to use an existing MongoDB service. The app uses placement_tracker.jobs. Keep credentials out of Git.
+Open [Shortlist](http://127.0.0.1:3000). The first install can take a few minutes because it downloads MongoDB. You don't need to set up a database account.
 
-## Design
+Add a company and role, then change the stage using the dropdown. Try selecting Interview and searching for a role. The list narrows as you type. The numbers above it still show how many applications you have at each stage.
 
-- Vite builds the React page in main.jsx. React keeps the search and stage filters in memory, so changing a filter needs no network request.
-- server.mjs connects to MongoDB and passes the collection to createApp. Tests can pass a separate collection without touching personal data.
-- api.mjs serves the built page and handles JSON requests with Express. The server sets the creation time and initial stage. Each record uses a MongoDB ObjectId so two roles at the same company can be tracked separately.
+Stop the app with Ctrl+C. Your entries stay in `.data/`. To use an existing MongoDB instance, set `MONGODB_URI` before starting. The app uses the `jobs` collection in `placement_tracker`.
 
-| Request | Purpose |
-| --- | --- |
-| GET /api/jobs | List newest applications first |
-| POST /api/jobs | Create from company and role, each 1–80 characters after trimming |
-| PATCH /api/jobs/:id | Change only the stage |
-| DELETE /api/jobs/:id | Remove one application |
+## How it fits together
 
-Invalid input returns 400. Valid IDs without a matching application return 404. The UI updates after the server confirms each write.
+- **React** (`main.jsx`) keeps a copy of the applications in the browser. For a short list, filtering it locally is simpler than sending a request on every keystroke.
+- **Node and Express** (`server.mjs` and `api.mjs`) serve the page and handle requests. The server trims company and role names, rejects blank entries and allows up to 80 characters per field.
+- **MongoDB** gives each application its own ID. Selecting a stage sends a PATCH request with that ID. React updates the row once the server confirms the save.
+
+One bug showed up when the server stopped immediately after a save. The newest entry disappeared on restart. Waiting for MongoDB to write to its journal fixed that in the restart test.
 
 ## Tests
 
-Run npm test for API integration tests. They use a temporary database. Checks cover invalid input, trimming, status changes, reading back saved data, deletion and missing records.
+Run `npm test` to check the API against a temporary database. The tests cover invalid entries, repeated updates, multiple roles at one company and deleted records.
 
-For the optional browser test, install Chrome and run the following in PowerShell:
+To include the browser test, install Chrome and run these commands in PowerShell.
 
 ~~~powershell
 npm run build
@@ -46,18 +39,16 @@ $env:UI_TEST='1'
 npm test
 ~~~
 
-The browser test enters fictional applications, reloads, saves preview.png, combines search with a stage filter, checks mobile width and deletes a record.
+The browser test adds sample data, reloads the page, saves `preview.png`, checks search and stage filters together, then deletes an entry at phone width.
 
 ## Limitations
 
-This is a local single-user app without accounts. Keep it on localhost. It loads all records at once, which suits a personal shortlist. There is no undo after deletion. Changes made in another tab require a refresh.
+Shortlist is for one person on localhost. It has no login or undo button. If you change something in another tab, refresh to see it.
 
-## Code0 development log
+## Code0 and development notes
 
-Code0 (CodeZero 2.3.5 in VS Code) was used during regression testing after the initial build. Codex assisted with implementation, testing and documentation. Code0 Git Tree could not detect the checkout, although Git confirmed the main branch. Code0 chat was tried with both the project files and short excerpts. One provider failed to start and the other did not return a review within two minutes. The checks below were performed independently. No generated suggestions from Code0 were used.
+Codex helped write the app, tests and documentation. During testing, Code0 2.3.5 in VS Code couldn't load the Git history. One chat provider failed to start and another stalled. The checks below were completed separately, without a usable Code0 response.
 
-| Activity in Code0 | Independent verification | Result |
-| --- | --- | --- |
-| Asked Chat to trace the stage update from React to MongoDB and review repeated saves. | Checked the PATCH handler in api.mjs and added a second identical Offer request to api.test.mjs. Repeated the request after deletion. | Both saves returned 204 with a single record. After deletion the same request returned 404. This checks why matchedCount matters even when no value changes. |
-| Tried to locate the journal fix in Git Tree and asked Chat to compare the app database with the test database. | Located commit 0d267fa using Git. Ran the server twice against the same isolated data directory, stopping the first process immediately after a successful write and read. | The record survived the restart. The API suite uses its own temporary database so it does not modify the local shortlist. |
-| Asked Chat to review how stage filtering interacts with case and spaces in a search. | Extended the Chrome test. With Interview selected, searching for Pine Studio (Offer) produced no matches. Searching for “   dEvElOpEr  ” returned Orbit Labs. | The combined filter passed. The test identifies the result by its labelled stage selector because the company and role share a container. |
+1. **Saving the same stage twice.** The Code0 prompt asked how a stage change travels from React to MongoDB. The API test saved Offer twice. Both requests succeeded because the handler checks whether a record matched, even if its value stayed the same. After deletion, the same request returned 404.
+2. **Keeping data across restarts.** The Git Tree lookup and chat request concerned the database setup. Git showed the [journal fix](https://github.com/Abhi200550/shortlist-mern/commit/0d267fa). Starting the server twice with the same data folder confirmed that the entry survived. The automated tests use a separate temporary folder.
+3. **Searching within a stage.** The chat prompt asked about spaces and capital letters. In Chrome, searching for Pine Studio under Interview gave no results because that application was at Offer. Searching for a mixed-case version of developer with spaces around it found Orbit Labs.

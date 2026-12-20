@@ -8,7 +8,9 @@ if (!uri) {
   // Keep demo data between restarts without needing a separate MongoDB service.
   const { MongoMemoryServer } = await import('mongodb-memory-server')
   await mkdir('.data', { recursive: true })
-  local = await MongoMemoryServer.create({ instance: { dbPath: '.data', storageEngine: 'wiredTiger' } })
+  local = await MongoMemoryServer.create({
+    instance: { dbPath: '.data', storageEngine: 'wiredTiger' },
+  })
   uri = local.getUri()
 }
 const client = await MongoClient.connect(uri, { writeConcern: { journal: true } })
@@ -21,4 +23,3 @@ process.once('SIGINT', async () => {
   await client.close()
   await local?.stop({ doCleanup: false })
 })
-
