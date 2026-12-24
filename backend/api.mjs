@@ -1,7 +1,7 @@
 import express from 'express'
 import { ObjectId } from 'mongodb'
 
-import { stages } from './stages.mjs'
+import { stages } from '../shared/stages.mjs'
 
 export function createApp(jobs) {
   const app = express()

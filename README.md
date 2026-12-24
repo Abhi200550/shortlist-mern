@@ -21,8 +21,8 @@ Stop the app with Ctrl+C. Your entries stay in `.data/`. To use an existing Mong
 
 ## How it fits together
 
-- **React** (`main.jsx`) keeps a copy of the applications in the browser. For a short list, filtering it locally is simpler than sending a request on every keystroke.
-- **Node and Express** (`server.mjs` and `api.mjs`) serve the page and handle requests. The server trims company and role names, rejects blank entries and allows up to 80 characters per field.
+- **React** (`frontend/main.jsx`) keeps a copy of the applications in the browser. For a short list, filtering it locally is simpler than sending a request on every keystroke.
+- **Node and Express** (`backend/server.mjs` and `backend/api.mjs`) serve the page and handle requests. The server trims company and role names, rejects blank entries and allows up to 80 characters per field.
 - **MongoDB** gives each application its own ID. Selecting a stage sends a PATCH request with that ID. React updates the row once the server confirms the save.
 
 One bug showed up when the server stopped immediately after a save. The newest entry disappeared on restart. Waiting for MongoDB to write to its journal fixed that in the restart test.

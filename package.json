@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "Track placement applications by company, role and stage.",
   "scripts": {
-    "test": "node --test api.test.mjs",
-    "start": "vite build && node server.mjs",
+    "test": "node --test backend/api.test.mjs",
+    "start": "vite build && node backend/server.mjs",
     "build": "vite build"
   },
   "dependencies": {

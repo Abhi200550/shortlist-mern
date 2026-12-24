@@ -3,3 +3,8 @@ dist/
 .env*
 .data/
 *.log
+
+# Local settings and shared configuration templates
+.env
+.env.*
+!.env.example

@@ -4,6 +4,7 @@ import { createApp } from './api.mjs'
 
 let uri = process.env.MONGODB_URI
 let local
+if (!uri && process.env.NODE_ENV === 'production') throw new Error('Set MONGODB_URI in production')
 if (!uri) {
   // Keep demo data between restarts without needing a separate MongoDB service.
   const { MongoMemoryServer } = await import('mongodb-memory-server')
