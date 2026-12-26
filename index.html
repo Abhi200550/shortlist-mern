@@ -4,9 +4,49 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Shortlist | Placement tracker</title>
+    <meta name="description" content="Track job applications and follow their progress through placement rounds." />
+    <meta name="theme-color" content="#166534" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23166534'/%3E%3Ctext x='20' y='27' font-family='sans-serif' font-weight='bold' font-size='19' text-anchor='middle' fill='white'%3ESL%3C/text%3E%3C/svg%3E" />
+    <style>
+      :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+        outline: 3px solid #2563eb;
+        outline-offset: 3px;
+        box-shadow: 0 0 0 3px white;
+      }
+      @media (pointer: coarse) and (max-width: 768px) {
+        :where(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"]) {
+          font-size: max(16px, 1em);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html:focus-within, html { scroll-behavior: auto !important; }
+        :where(a, button, input, select, textarea) { transition-duration: 0s !important; }
+      }
+      #connection-note {
+        position: fixed; inset: auto 12px max(12px, env(safe-area-inset-bottom));
+        margin: auto; width: fit-content; max-width: calc(100% - 24px);
+        box-sizing: border-box; z-index: 1000; pointer-events: none;
+        background: #172033; color: white; border-radius: 8px;
+        padding: 8px 14px; font: 500 14px/1.5 system-ui, sans-serif;
+      }
+      #connection-note:empty { display: none; }
+    </style>
   </head>
   <body>
+    <noscript>Enable JavaScript to use Shortlist.</noscript>
     <div id="root"></div>
     <script type="module" src="/frontend/main.jsx"></script>
+    <div id="connection-note" role="status"></div>
+    <script>
+      (() => {
+        const note = document.getElementById('connection-note');
+        function updateConnection() {
+          note.textContent = navigator.onLine ? '' : 'You’re offline. Changes may not reach the server.';
+        }
+        window.addEventListener('online', updateConnection);
+        window.addEventListener('offline', updateConnection);
+        updateConnection();
+      })();
+    </script>
   </body>
 </html>
