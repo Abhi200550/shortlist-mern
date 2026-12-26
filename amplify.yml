@@ -5,12 +5,17 @@ frontend:
       commands:
         - nvm install 24
         - nvm use 24
-        - npm ci --ignore-scripts --no-audit --no-fund
+        - npm ci --cache "$PWD/.npm" --prefer-offline --ignore-scripts --no-audit --no-fund
     build:
       commands:
         - npm run build
         - test -s dist/index.html
+        - >-
+          node -e "const fs=require('node:fs');const files=fs.readdirSync('dist',{recursive:true});if(files.some(p=>/^(\.env(\..*)?|\.git|\.npmrc|[^/]+\.(pem|key|p12|pfx))$/i.test(require('node:path').basename(p)))){throw Error('Potential private file in build output')}"
   artifacts:
     baseDirectory: dist
     files:
       - '**/*'
+  cache:
+    paths:
+      - '.npm/_cacache/**/*'
